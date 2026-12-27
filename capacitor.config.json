@@ -1,0 +1,14 @@
+{
+  "appId": "com.khaledghaia.baseeraalkaff",
+  "appName": "بصيرة الكف",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "url": "https://ais-pre-dkp6loan7thyroe2lriw4x-950129794648.europe-west2.run.app"
+  },
+  "android": {
+    "backgroundColor": "#0D0C0A",
+    "allowMixedContent": false
+  }
+}

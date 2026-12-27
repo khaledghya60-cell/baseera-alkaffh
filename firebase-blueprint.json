@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile, free trial usage counters, and subscription status managed by Eng. Khaled Ghaia.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "username": { "type": "string", "maxLength": 60 },
+        "subscriptionTier": { "type": "string", "enum": ["trial", "monthly", "yearly"] },
+        "subscriptionExpiresAtMs": { "type": "number" },
+        "activeCodeId": { "type": "string", "maxLength": 64 },
+        "trialReadingsUsed": { "type": "number" },
+        "trialChatMessagesUsed": { "type": "number" },
+        "totalReadings": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "username",
+        "subscriptionTier",
+        "subscriptionExpiresAtMs",
+        "activeCodeId",
+        "trialReadingsUsed",
+        "trialChatMessagesUsed",
+        "totalReadings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LicenseCode": {
+      "title": "LicenseCode",
+      "description": "Paid monthly or yearly access username and code created by the admin developer.",
+      "type": "object",
+      "properties": {
+        "codeId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedUsername": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "planType": { "type": "string", "enum": ["monthly", "yearly"] },
+        "durationDays": { "type": "number" },
+        "status": { "type": "string", "enum": ["unused", "redeemed", "revoked"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 200 },
+        "redeemedByUid": { "type": "string", "maxLength": 128 },
+        "redeemedByEmail": { "type": "string", "maxLength": 200 },
+        "redeemedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "codeId",
+        "assignedUsername",
+        "planType",
+        "durationDays",
+        "status",
+        "createdByUid",
+        "note",
+        "redeemedByUid",
+        "redeemedByEmail",
+        "redeemedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PalmReading": {
+      "title": "PalmReading",
+      "description": "Structured palm reading report without storing raw base64 images in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 80 },
+        "handSide": { "type": "string", "enum": ["right", "left"] },
+        "elementType": { "type": "string", "maxLength": 40 },
+        "elementSummary": { "type": "string", "maxLength": 600 },
+        "personalityHeadline": { "type": "string", "maxLength": 200 },
+        "overallSummary": { "type": "string", "maxLength": 2500 },
+        "loveStyle": { "type": "string", "maxLength": 1200 },
+        "imageQualityNote": { "type": "string", "maxLength": 300 },
+        "lines": { "type": "array" },
+        "mounts": { "type": "array" },
+        "specialMarks": { "type": "array" },
+        "strengths": { "type": "array" },
+        "careerPaths": { "type": "array" },
+        "guidance": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "label",
+        "handSide",
+        "elementType",
+        "elementSummary",
+        "personalityHeadline",
+        "overallSummary",
+        "loveStyle",
+        "imageQualityNote",
+        "lines",
+        "mounts",
+        "specialMarks",
+        "strengths",
+        "careerPaths",
+        "guidance",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account, free trial counters, and subscription expiration."
+    },
+    "/licenseCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/LicenseCode" },
+      "description": "Admin-issued monthly/yearly access codes and assigned usernames."
+    },
+    "/users/{userId}/readings/{readingId}": {
+      "schema": { "$ref": "#/entities/PalmReading" },
+      "description": "Private palm reading history documents scoped to each user."
+    }
+  }
+}

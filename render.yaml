@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: baseera-alkaff
+    env: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: NODE_ENV=production npx tsx server.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_PANEL_PASSWORD
+        sync: false

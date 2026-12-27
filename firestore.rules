@@ -1,0 +1,297 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'khaledghya60@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'username',
+          'subscriptionTier',
+          'subscriptionExpiresAtMs',
+          'activeCodeId',
+          'trialReadingsUsed',
+          'trialChatMessagesUsed',
+          'totalReadings',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'username',
+          'subscriptionTier',
+          'subscriptionExpiresAtMs',
+          'activeCodeId',
+          'trialReadingsUsed',
+          'trialChatMessagesUsed',
+          'totalReadings',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.username is string && data.username.size() <= 60
+        && data.subscriptionTier in ['trial', 'monthly', 'yearly']
+        && data.subscriptionExpiresAtMs is number && data.subscriptionExpiresAtMs >= 0
+        && data.activeCodeId is string && data.activeCodeId.size() <= 64
+        && data.trialReadingsUsed is number && data.trialReadingsUsed >= 0 && data.trialReadingsUsed <= 100
+        && data.trialChatMessagesUsed is number && data.trialChatMessagesUsed >= 0 && data.trialChatMessagesUsed <= 1000
+        && data.totalReadings is number && data.totalReadings >= 0 && data.totalReadings <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLicenseCode(data) {
+      return data.keys().hasAll([
+          'codeId',
+          'assignedUsername',
+          'planType',
+          'durationDays',
+          'status',
+          'createdByUid',
+          'note',
+          'redeemedByUid',
+          'redeemedByEmail',
+          'redeemedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'codeId',
+          'assignedUsername',
+          'planType',
+          'durationDays',
+          'status',
+          'createdByUid',
+          'note',
+          'redeemedByUid',
+          'redeemedByEmail',
+          'redeemedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.codeId is string && data.codeId.size() >= 6 && data.codeId.size() <= 64 && data.codeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.assignedUsername is string && data.assignedUsername.size() >= 1 && data.assignedUsername.size() <= 60
+        && data.planType in ['monthly', 'yearly']
+        && data.durationDays is number && (data.durationDays == 30 || data.durationDays == 365)
+        && data.status in ['unused', 'redeemed', 'revoked']
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.note is string && data.note.size() <= 200
+        && data.redeemedByUid is string && data.redeemedByUid.size() <= 128
+        && data.redeemedByEmail is string && data.redeemedByEmail.size() <= 200
+        && data.redeemedAtMs is number && data.redeemedAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReading(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'label',
+          'handSide',
+          'elementType',
+          'elementSummary',
+          'personalityHeadline',
+          'overallSummary',
+          'loveStyle',
+          'imageQualityNote',
+          'lines',
+          'mounts',
+          'specialMarks',
+          'strengths',
+          'careerPaths',
+          'guidance',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'label',
+          'handSide',
+          'elementType',
+          'elementSummary',
+          'personalityHeadline',
+          'overallSummary',
+          'loveStyle',
+          'imageQualityNote',
+          'lines',
+          'mounts',
+          'specialMarks',
+          'strengths',
+          'careerPaths',
+          'guidance',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.label is string && data.label.size() <= 80
+        && data.handSide in ['right', 'left']
+        && data.elementType is string && data.elementType.size() <= 40
+        && data.elementSummary is string && data.elementSummary.size() <= 600
+        && data.personalityHeadline is string && data.personalityHeadline.size() <= 200
+        && data.overallSummary is string && data.overallSummary.size() <= 2500
+        && data.loveStyle is string && data.loveStyle.size() <= 1200
+        && data.imageQualityNote is string && data.imageQualityNote.size() <= 300
+        && data.lines is list && data.lines.size() <= 6
+        && data.mounts is list && data.mounts.size() <= 8
+        && data.specialMarks is list && data.specialMarks.size() <= 10
+        && data.strengths is list && data.strengths.size() <= 8
+        && data.careerPaths is list && data.careerPaths.size() <= 8
+        && data.guidance is list && data.guidance.size() <= 8
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /userProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().subscriptionTier == 'trial'
+        && incoming().subscriptionExpiresAtMs == 0
+        && incoming().activeCodeId == ''
+        && incoming().trialReadingsUsed == 0
+        && incoming().trialChatMessagesUsed == 0
+        && incoming().totalReadings == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])) ||
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['trialReadingsUsed', 'totalReadings', 'updatedAt'])
+            && incoming().trialReadingsUsed >= existing().trialReadingsUsed
+            && incoming().trialReadingsUsed <= existing().trialReadingsUsed + 1
+            && incoming().totalReadings == existing().totalReadings + 1) ||
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['trialChatMessagesUsed', 'updatedAt'])
+            && incoming().trialChatMessagesUsed == existing().trialChatMessagesUsed + 1) ||
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionTier', 'subscriptionExpiresAtMs', 'activeCodeId', 'username', 'updatedAt'])
+            && isValidId(incoming().activeCodeId)
+            && get(/databases/$(database)/documents/licenseCodes/$(incoming().activeCodeId)).data.status == 'unused'
+            && getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().activeCodeId)).data.status == 'redeemed'
+            && getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().activeCodeId)).data.redeemedByUid == request.auth.uid
+            && incoming().subscriptionTier == getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().activeCodeId)).data.planType
+            && incoming().username == getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().activeCodeId)).data.assignedUsername
+            && incoming().subscriptionExpiresAtMs <= request.time.toMillis() + (getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().activeCodeId)).data.durationDays * 86400000) + 120000
+            && incoming().subscriptionExpiresAtMs >= request.time.toMillis() + (getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().activeCodeId)).data.durationDays * 86400000) - 120000)
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /licenseCodes/{codeId} {
+      allow get: if isSignedIn() && isValidId(codeId) && (
+        isAdmin() ||
+        (resource != null && (resource.data.status == 'unused' || resource.data.redeemedByUid == request.auth.uid))
+      );
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(codeId)
+        && isValidLicenseCode(incoming())
+        && incoming().codeId == codeId
+        && incoming().status == 'unused'
+        && incoming().redeemedByUid == ''
+        && incoming().redeemedByEmail == ''
+        && incoming().redeemedAtMs == 0
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(codeId)
+        && isValidLicenseCode(incoming())
+        && incoming().codeId == existing().codeId
+        && incoming().planType == existing().planType
+        && incoming().durationDays == existing().durationDays
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().status == 'unused'
+            && incoming().status == 'redeemed'
+            && incoming().redeemedByUid == request.auth.uid
+            && incoming().redeemedByEmail == (request.auth.token.email == null ? '' : request.auth.token.email)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'redeemedByUid', 'redeemedByEmail', 'redeemedAtMs', 'updatedAt'])
+            && incoming().redeemedAtMs <= request.time.toMillis() + 120000
+            && incoming().redeemedAtMs >= request.time.toMillis() - 120000)
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId}/readings/{readingId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(readingId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidId(readingId)
+        && isOwner(userId)
+        && isValidReading(incoming())
+        && incoming().ownerId == userId
+        && incoming().id == readingId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(userId) && isValidId(readingId) && (isOwner(userId) || isAdmin());
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "بصيرة الكف — قراءة الكف بالذكاء الاصطناعي",
+  "description": "تطبيق عربي واقعي لقراءة الكف بالكاميرا أو رفع الصورة مع مناقشة ذكية بالذكاء الاصطناعي، تجربة مجانية واشتراكات شهرية وسنوية بإدارة المهندس خالد غية.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
